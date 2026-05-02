@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hymn Database</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
+        .search-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        input { width: 100%; padding: 10px; margin: 5px 0; box-sizing: border-box; }
+        .results-list { margin-top: 20px; }
+        .hymn-card { background: white; padding: 15px; margin-bottom: 10px; border-left: 5px solid #2c3e50; border-radius: 4px; }
+        .hymn-card b { color: #2980b9; }
+        datalist { width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="search-container">
+    <h2>Hymn Search</h2>
+    <!-- Row 1: Search by Name with Autocomplete -->
+    <input list="hymnNames" id="nameInput" placeholder="Enter Hymn Name (Partial or Full)..." oninput="searchData()">
+    <datalist id="hymnNames"></datalist>
+
+    <!-- Row 2: Search by Style or Style Bank -->
+    <input id="styleInput" placeholder="Search by Style or Style Bank..." oninput="searchData()">
+</div>
+
+<div id="results" class="results-list"></div>
+
+<script>
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwMm40qDmLl_zwPWAqVYxfBgFSjNW_Gkxrrm20bRMVzEO9cbJ9gBrjxOimHZdVCXJoP/exec';
+    let database = [];
+
+    // Fetch data from Google Sheets on load
+    async function loadData() {
+        const response = await fetch(WEB_APP_URL);
+        database = await response.json();
+        
+        // Fill the autocomplete datalist
+        const datalist = document.getElementById('hymnNames');
+        database.forEach(item => {
+            let option = document.createElement('option');
+            option.value = item["Hymn Name"]; 
+            datalist.appendChild(option);
+        });
+    }
+
+    function searchData() {
+        const nameQuery = document.getElementById('nameInput').value.toLowerCase();
+        const styleQuery = document.getElementById('styleInput').value.toLowerCase();
+        const resultsDiv = document.getElementById('results');
+        resultsDiv.innerHTML = '';
+
+        if (!nameQuery && !styleQuery) return;
+
+        const filtered = database.filter(item => {
+            const matchName = item["Hymn Name"].toString().toLowerCase().includes(nameQuery);
+            const matchStyle = item["Organ Beat Style"].toString().toLowerCase().includes(styleQuery) || 
+                               item["Style Bank"].toString().toLowerCase().includes(styleQuery);
+            return matchName && matchStyle;
+        });
+
+        filtered.forEach(item => {
+            resultsDiv.innerHTML += `
+                <div class="hymn-card">
+                    <b>${item["Hymn Name"]}</b><br>
+                    Style: ${item["Organ Beat Style"]} | Bank: ${item["Style Bank"]} | 
+                    Tempo: ${item["Tempo"]} | Transpose: ${item["Transpose"]}
+                </div>
+            `;
+        });
+    }
+
+    loadData();
+</script>
+</body>
+</html>
